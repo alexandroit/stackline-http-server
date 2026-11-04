@@ -10,7 +10,7 @@
 
 **[Documentation](https://alexandro.net/docs/vanilla/http-server/)** | **[npm](https://www.npmjs.com/package/@stackline/http-server)** | **[Issues](https://github.com/alexandroit/stackline-http-server/issues)** | **[Repository](https://github.com/alexandroit/stackline-http-server)**
 
-**Current package version:** `1.0.2`
+**Current package version:** `1.0.3`
 
 ---
 
@@ -22,7 +22,7 @@
 
 | Item | Value |
 | :--- | :--- |
-| Package | `@stackline/http-server@1.0.2` |
+| Package | `@stackline/http-server@1.0.3` |
 | API target | `http-server@14.1.1` |
 | Supported Node.js | `>=12` |
 | License | `MIT` |

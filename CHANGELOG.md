@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 — 2026-11-04
+
+- Publish updated development dependencies with security fixes.
+- Validate and publish using patched supported Node.js releases.
+- Use ephemeral loopback ports in HTTP integration tests.
+
 ## 1.0.0
 
 - Start Stackline maintenance of the documented upstream API.

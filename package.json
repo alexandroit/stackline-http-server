@@ -59,7 +59,7 @@
       "email": "josh.holbrook@gmail.com"
     },
     {
-      "name": "Maciej Małecki",
+      "name": "Maciej Ma\u0142ecki",
       "email": "maciej.malecki@notimplemented.org"
     },
     {
@@ -114,9 +114,9 @@
     "eol": "0.10.0",
     "express": "4.22.3",
     "request": "npm:@cypress/request@4.0.1",
-    "tap": "21.8.0"
+    "tap": "21.8.1"
   },
-  "version": "1.0.2",
+  "version": "1.0.3",
   "publishConfig": {
     "access": "public"
   },
@@ -144,5 +144,23 @@
     "NOTICE",
     "CHANGELOG.md",
     "CODEQL_REVIEW.md"
-  ]
+  ],
+  "overrides": {
+    "@npmcli/package-json": {
+      "glob": "14.0.3"
+    },
+    "cacache": {
+      "glob": "14.0.3"
+    },
+    "test-exclude": {
+      "glob": "14.0.3",
+      "minimatch": "11.0.4"
+    },
+    "@tufjs/models": {
+      "minimatch": "11.0.4"
+    },
+    "ignore-walk": {
+      "minimatch": "11.0.4"
+    }
+  }
 }

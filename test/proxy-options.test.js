@@ -18,7 +18,7 @@ const httpsOpts = {
 }
 
 // Tests are grouped into those which can run together. The groups are given
-// their own port to run on and live inside a Promise. Tests are done when all
+// an ephemeral loopback port to run on and live inside a Promise. Tests are done when all
 // Promise test groups complete.
 test('proxy options', (t) => {
   new Promise((resolve) => {
@@ -35,13 +35,13 @@ test('proxy options', (t) => {
       brotli: true,
       gzip: true
     })
-    // TODO #723 we should use portfinder
-    server.listen(8080, async () => {
+    server.listen(0, '127.0.0.1', async () => {
+      const baseUrl = `http://127.0.0.1:${server.server.address().port}`
       try {
 
-        // Another server proxies 8081 to 8080
+        // Another server proxies requests to the source server
         const proxyServer = httpServer.createServer({
-          proxy: 'http://localhost:8080',
+          proxy: baseUrl,
           root: path.join(__dirname, 'fixtures'),
           tls: true,
           https: httpsOpts,
@@ -51,10 +51,11 @@ test('proxy options', (t) => {
         })
 
         await new Promise((resolve) => {
-          proxyServer.listen(8081, async () => {
+          proxyServer.listen(0, '127.0.0.1', async () => {
+            const proxyUrl = `https://127.0.0.1:${proxyServer.server.address().port}`
             try {
               // Serve files from proxy root
-              await requestAsync('https://localhost:8081/root/file', { rejectUnauthorized: false }).then(async (res) => {
+              await requestAsync(`${proxyUrl}/root/file`, { rejectUnauthorized: false }).then(async (res) => {
                 t.ok(res)
                 t.equal(res.statusCode, 200)
 
@@ -64,7 +65,7 @@ test('proxy options', (t) => {
               }).catch(err => t.fail(err.toString()))
 
               // Proxy fallback
-              await requestAsync('https://localhost:8081/file', { rejectUnauthorized: false }).then(async (res) => {
+              await requestAsync(`${proxyUrl}/file`, { rejectUnauthorized: false }).then(async (res) => {
                 t.ok(res)
                 t.equal(res.statusCode, 200)
 

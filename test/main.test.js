@@ -14,7 +14,7 @@ process.on('uncaughtException', console.error);
 const root = path.join(__dirname, 'fixtures', 'root');
 
 // Tests are grouped into those which can run together. The groups are given
-// their own port to run on and live inside a Promise. Tests are done when all
+// an ephemeral loopback port to run on and live inside a Promise. Tests are done when all
 // Promise test groups complete.
 test('http-server main', (t) => {
   Promise.all([
@@ -32,14 +32,15 @@ test('http-server main', (t) => {
         brotli: true,
         gzip: true
       });
-      server.listen(8080, async () => {
+      server.listen(0, '127.0.0.1', async () => {
+        const baseUrl = `http://127.0.0.1:${server.server.address().port}`;
         try {
 
           // Since none of these depend on anything not already declared, they
           // can run on the event loop at their own leisure
           await Promise.all([
             // request file from root
-            requestAsync("http://localhost:8080/file").then(async (res) => {
+            requestAsync(`${baseUrl}/file`).then(async (res) => {
               // files should be served from the root
               t.equal(res.statusCode, 200);
 
@@ -48,13 +49,13 @@ test('http-server main', (t) => {
             }).catch(err => t.fail(err.toString())),
 
             // Request non-existent file
-            requestAsync("http://localhost:8080/404").then(res => {
+            requestAsync(`${baseUrl}/404`).then(res => {
               t.ok(res);
               t.equal(res.statusCode, 404);
             }).catch(err => t.fail(err.toString())),
 
             // Request root
-            requestAsync("http://localhost:8080/").then(res => {
+            requestAsync(`${baseUrl}/`).then(res => {
               t.ok(res);
               t.equal(res.statusCode, 200);
               t.match(res.body, './file');
@@ -66,13 +67,13 @@ test('http-server main', (t) => {
             }).catch(err => t.fail(err.toString())),
 
             // Get robots
-            requestAsync("http://localhost:8080/robots.txt").then(res => {
+            requestAsync(`${baseUrl}/robots.txt`).then(res => {
               t.equal(res.statusCode, 200);
             }).catch(err => t.fail(err.toString())),
 
             // CORS time
             requestAsync({
-              uri: 'http://localhost:8080',
+              uri: baseUrl,
               method: 'OPTIONS',
               headers: {
                 'Access-Control-Request-Method': 'GET',
@@ -92,7 +93,7 @@ test('http-server main', (t) => {
               {},
               (t) => {
                 requestAsync({
-                  uri: encodeURI('http://localhost:8080/file?\x0cfoo'),
+                  uri: encodeURI(`${baseUrl}/file?\x0cfoo`),
                 }).then(res => {
                   t.equal(res.statusCode, 200);
                 }).catch(err => t.fail(err.toString()))
@@ -103,7 +104,7 @@ test('http-server main', (t) => {
             // Light compression testing. Heavier compression tests exist in
             // compression.test.js
             requestAsync({
-              uri: 'http://localhost:8080/compression/',
+              uri: `${baseUrl}/compression/`,
               headers: {
                 'accept-encoding': 'gzip'
               }
@@ -113,7 +114,7 @@ test('http-server main', (t) => {
             }).catch(err => t.fail(err.toString())),
 
             requestAsync({
-              uri: 'http://localhost:8080/compression/',
+              uri: `${baseUrl}/compression/`,
               headers: {
                 'accept-encoding': 'gzip, br'
               }
@@ -122,23 +123,24 @@ test('http-server main', (t) => {
               t.equal(res.headers['content-encoding'], 'br');
             }).catch(err => t.fail(err.toString())),
 
-            requestAsync("http://localhost:8080/htmlButNot").then(res => {
+            requestAsync(`${baseUrl}/htmlButNot`).then(res => {
               t.equal(res.statusCode, 200);
               t.match(res.headers['content-type'], /^text\/html/);
             }).catch(err => t.fail(err.toString()))
           ]);
 
-          // Another server proxies 8081 to 8080
+          // Another server proxies requests to the source server
           const proxyServer = httpServer.createServer({
-            proxy: "http://localhost:8080",
+            proxy: baseUrl,
             root: path.join(__dirname, 'fixtures')
           });
 
           await new Promise((resolve) => {
-            proxyServer.listen(8081, async () => {
+            proxyServer.listen(0, '127.0.0.1', async () => {
+              const proxyUrl = `http://127.0.0.1:${proxyServer.server.address().port}`;
               try {
                 // Serve files from proxy root
-                await requestAsync("http://localhost:8081/root/file").then(async (res) => {
+                await requestAsync(`${proxyUrl}/root/file`).then(async (res) => {
                   t.ok(res);
                   t.equal(res.statusCode, 200);
 
@@ -148,7 +150,7 @@ test('http-server main', (t) => {
                 }).catch(err => t.fail(err.toString()));
 
                 // Proxy fallback
-                await requestAsync("http://localhost:8081/file").then(async (res) => {
+                await requestAsync(`${proxyUrl}/file`).then(async (res) => {
                   t.ok(res);
                   t.equal(res.statusCode, 200);
 
@@ -180,17 +182,18 @@ test('http-server main', (t) => {
         password: 'correct_password'
       });
 
-      server.listen(8082, async () => {
+      server.listen(0, '127.0.0.1', async () => {
+        const authUrl = `http://127.0.0.1:${server.server.address().port}`;
         try {
           await Promise.all([
             // Bad request with no auth
-            requestAsync("http://localhost:8082/file").then((res) => {
+            requestAsync(`${authUrl}/file`).then((res) => {
               t.equal(res.statusCode, 401);
               t.equal(res.body, 'Access denied', 'Bad auth returns expected body');
             }).catch(err => t.fail(err.toString())),
 
             // bad user
-            requestAsync("http://localhost:8082/file", {
+            requestAsync(`${authUrl}/file`, {
               auth: {
                 user: 'wrong_username',
                 pass: 'correct_password'
@@ -201,7 +204,7 @@ test('http-server main', (t) => {
             }).catch(err => t.fail(err.toString())),
 
             // bad password
-            requestAsync("http://localhost:8082/file", {
+            requestAsync(`${authUrl}/file`, {
               auth: {
                 user: 'correct_username',
                 pass: 'wrong_password'
@@ -212,7 +215,7 @@ test('http-server main', (t) => {
             }).catch(err => t.fail(err.toString())),
 
             // nonexistant file, and bad auth
-            requestAsync("http://localhost:8082/404", {
+            requestAsync(`${authUrl}/404`, {
               auth: {
                 user: 'correct_username',
                 pass: 'wrong_password'
@@ -223,7 +226,7 @@ test('http-server main', (t) => {
             }).catch(err => t.fail(err.toString())),
 
             // good path, good auth
-            requestAsync("http://localhost:8082/file", {
+            requestAsync(`${authUrl}/file`, {
               auth: {
                 user: 'correct_username',
                 pass: 'correct_password'
@@ -250,17 +253,18 @@ test('http-server main', (t) => {
         password: 123456
       });
 
-      server.listen(8083, async () => {
+      server.listen(0, '127.0.0.1', async () => {
+        const numericAuthUrl = `http://127.0.0.1:${server.server.address().port}`;
         try {
           await Promise.all([
             // regression test
-            requestAsync("http://localhost:8083/file").then(res => {
+            requestAsync(`${numericAuthUrl}/file`).then(res => {
               t.equal(res.statusCode, 401);
               t.equal(res.body, 'Access denied', 'Bad auth returns expected body');
             }).catch(err => t.fail(err.toString())),
 
             // regression test, bad username
-            requestAsync("http://localhost:8083/file", {
+            requestAsync(`${numericAuthUrl}/file`, {
               auth: {
                 user: 'wrong_username',
                 pass: '123456'
@@ -272,7 +276,7 @@ test('http-server main', (t) => {
 
             // regression test, correct auth, even though the password is a
             // different type.
-            requestAsync("http://localhost:8083/file", {
+            requestAsync(`${numericAuthUrl}/file`, {
               auth: {
                 user: 'correct_username',
                 pass: '123456'
